@@ -1,0 +1,304 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pont du Rouergue — La Réole : ouvert ou fermé ?</title>
+<meta name="description" content="État en temps réel du pont du Rouergue à La Réole (piétons/vélos) et prévisions de fermeture selon la température." />
+<meta name="theme-color" content="#0f172a" />
+<link rel="manifest" href="manifest.json" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Pont Rouergue" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%89%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --muted: #94a3b8;
+    --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; padding: 16px;
+  }
+  main { width: 100%; max-width: 720px; }
+  header { text-align: center; margin: 12px 0 20px; }
+  h1 { font-size: 1.4rem; font-weight: 700; }
+  header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 22px;
+    margin-bottom: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  .status { display: flex; align-items: center; gap: 16px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
+  .dot.green { background: var(--green); box-shadow: 0 0 18px var(--green); }
+  .dot.red { background: var(--red); box-shadow: 0 0 18px var(--red); }
+  .dot.amber { background: var(--amber); box-shadow: 0 0 18px var(--amber); }
+  .status h2 { font-size: 1.6rem; }
+  .status small { color: var(--muted); display: block; margin-top: 2px; }
+  .temp { text-align: right; margin-left: auto; }
+  .temp b { font-size: 1.8rem; }
+  .temp small { color: var(--muted); display: block; }
+  .muted { color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+  h3 { font-size: 1rem; margin-bottom: 10px; }
+  ul.next { list-style: none; }
+  ul.next li {
+    padding: 10px 12px; border-left: 3px solid var(--red);
+    background: rgba(239,68,68,.08); border-radius: 8px; margin-bottom: 8px;
+    font-size: 0.92rem;
+  }
+  ul.next li.ok { border-left-color: var(--green); background: rgba(34,197,94,.08); }
+  .timeline { display: flex; gap: 2px; margin-top: 10px; height: 44px; border-radius: 8px; overflow: hidden; }
+  .timeline div { flex: 1; position: relative; }
+  .timeline div.cold { background: var(--red); }
+  .timeline div.mild { background: rgba(34,197,94,.35); }
+  .tl-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.7rem; margin-top: 4px; }
+  footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin: 24px 0 8px; line-height: 1.6; }
+  footer a { color: var(--accent); }
+  .badge { display:inline-block; padding: 2px 8px; border-radius: 99px; font-size:.7rem; background:rgba(56,189,248,.15); color:var(--accent); margin-left:8px; vertical-align: middle; }
+  #officialCard { display: none; }
+  #officialCard ul { list-style: none; }
+  #officialCard li { padding: 10px 12px; border-left: 3px solid var(--amber); background: rgba(245,158,11,.08); border-radius: 8px; margin-bottom: 8px; font-size: .92rem; }
+  #officialCard li small { display:block; color: var(--muted); margin-top: 2px; }
+  #officialCard a { color: var(--accent); }
+  #installBanner { display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(92vw, 480px); background: var(--card); border: 1px solid rgba(56,189,248,.4); border-radius: 14px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 10; }
+  #installBanner p { font-size: .85rem; margin-bottom: 8px; }
+  #installBanner button { background: var(--accent); color: #082032; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; margin-right: 8px; }
+  #installBanner button.close { background: transparent; color: var(--muted); font-weight: 400; }
+  .btnRow { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .btnRow button { background: rgba(56,189,248,.15); color: var(--accent); border: 1px solid rgba(56,189,248,.4); border-radius: 10px; padding: 8px 14px; font-size: .85rem; cursor: pointer; }
+  .btnRow button:hover { background: rgba(56,189,248,.3); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🌉 Pont du Rouergue — La Réole</h1>
+    <p>Piétons & vélos · Fermeture si température ≤ 5 °C</p>
+  </header>
+
+  <div class="card">
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <div>
+        <h2 id="state">Chargement…</h2>
+        <small id="stateSub"></small>
+      </div>
+      <div class="temp">
+        <b id="temp">–</b>
+        <small>température ressentie</small>
+      </div>
+    </div>
+    <p class="muted" id="stateNote" style="margin-top:12px"></p>
+    <div class="btnRow">
+      <button id="btnShare">📤 Partager l'état</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔮 Prochaines fermetures prévues (48 h)</h3>
+    <ul class="next" id="nextList"></ul>
+    <div class="timeline" id="tl"></div>
+    <div class="tl-labels" id="tlLabels"></div>
+  </div>
+
+  <div class="card" id="officialCard">
+    <h3>📣 Annonces officielles de fermeture</h3>
+    <ul id="officialList"></ul>
+    <p class="muted" id="officialUpdated"></p>
+  </div>
+
+  <div class="card">
+    <h3>ℹ️ Comment ça marche</h3>
+    <p class="muted">
+      Le pont suspendu du Rouergue (1934) est fermé aux véhicules depuis août 2021.
+      Il reste ouvert aux piétons et vélos, <b>sauf</b> quand le Département ferme l'ouvrage
+      pour raison de sécurité : la consigne officielle est une fermeture possible dès que les
+      températures annoncées sont <b>≤ 5 °C</b> (fragilité des câbles au froid), pour la durée strictement nécessaire.
+      Cette appli applique automatiquement cette règle aux prévisions météo de La Réole
+      (Open-Meteo) pour estimer l'état et les prochaines fermetures.
+      En cas de doute, l'affichage sur site et les annonces officielles font foi.
+    </p>
+  </div>
+
+  <footer>
+    Données météo : <a href="https://open-meteo.com" rel="noopener" target="_blank">Open-Meteo</a> (gratuit, sans clé).<br/>
+    Règle de fermeture : <a href="https://www.gironde.fr/espace-presse/pont-du-rouergue-la-reole-service-de-navette-et-transport-gratuit-la-demande" rel="noopener" target="_blank">Département de la Gironde</a> ·
+    <a href="https://www.lareole.fr/fermeture-du-pont-du-rouergue-2/" rel="noopener" target="_blank">Mairie de La Réole</a><br/>
+    Site non officiel, fourni sans garantie. Mis à jour à chaque chargement de page.
+  </footer>
+
+  <div id="installBanner">
+    <p>📲 Installer cette appli sur votre téléphone (écran d'accueil, fonctionne hors ligne pour l'état déjà chargé).</p>
+    <button id="btnInstall">Installer</button>
+    <button id="btnClose" class="close">Plus tard</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var LAT = 44.8119, LON = -0.0376; // La Réole (Gironde)
+  var THRESHOLD = 5.0; // consigne officielle : fermeture possible si ≤ 5 °C
+  var HOURS_SHOWN = 48;
+
+  function fmt(d) { return d.toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  function hh(d) { return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }
+
+  function render(data) {
+    var now = new Date();
+    var times = data.hourly.time, temps = data.hourly.apparent_temperature;
+    var idx = Math.max(0, times.findIndex(function (t) { return new Date(t) > now; }) - 1);
+    var cur = temps[idx];
+
+    // état actuel selon la règle
+    var closed = cur <= THRESHOLD;
+    var dot = document.getElementById("dot");
+    dot.className = "dot " + (closed ? "red" : "green");
+    document.getElementById("state").textContent = closed ? "Probablement fermé" : "Ouvert";
+    document.getElementById("stateSub").textContent = closed ? "piétons et vélos" : "piétons et vélos (voitures : fermé depuis 2021)";
+    document.getElementById("temp").firstChild.nodeValue = Math.round(cur * 10) / 10 + " °C";
+    document.getElementById("stateNote").textContent = closed
+      ? "Température ressentie ≤ 5 °C : selon la consigne du Département, le pont est probablement fermé à toute circulation. Vérifiez l'affichage sur site."
+      : "Température ressentie > 5 °C : aucune fermeture météo attendue pour l'instant.";
+
+    // fenêtres de fermeture prévues sur 48 h
+    var windows = [], w = null;
+    for (var i = idx; i < Math.min(idx + HOURS_SHOWN, times.length); i++) {
+      if (temps[i] <= THRESHOLD) {
+        if (!w) w = { start: new Date(times[i]), end: null, min: temps[i] };
+        w.min = Math.min(w.min, temps[i]);
+        w.end = new Date(times[i]); w.end.setHours(w.end.getHours() + 1);
+      } else if (w) { windows.push(w); w = null; }
+    }
+    if (w) windows.push(w);
+
+    var list = document.getElementById("nextList");
+    list.innerHTML = "";
+    if (!windows.length) {
+      var li = document.createElement("li");
+      li.className = "ok";
+      li.textContent = "Aucune fermeture prévue dans les " + HOURS_SHOWN + " prochaines heures (aucune température ≤ 5 °C annoncée).";
+      list.appendChild(li);
+    } else {
+      windows.forEach(function (w) {
+        var li = document.createElement("li");
+        li.textContent = "Fermée " + fmt(w.start) + " → " + fmt(w.end) + " (min. " + Math.round(w.min) + " °C)";
+        list.appendChild(li);
+      });
+    }
+
+    // timeline 48 h (rouge = ≤ 5 °C)
+    var tl = document.getElementById("tl");
+    tl.innerHTML = "";
+    for (var j = idx; j < Math.min(idx + HOURS_SHOWN, times.length); j++) {
+      var seg = document.createElement("div");
+      seg.className = temps[j] <= THRESHOLD ? "cold" : "mild";
+      seg.title = hh(new Date(times[j])) + " — " + Math.round(temps[j]) + " °C";
+      tl.appendChild(seg);
+    }
+    var lbl = document.getElementById("tlLabels");
+    lbl.innerHTML = "";
+    [0, 12, 24, 36, 47].forEach(function (off) {
+      var s = document.createElement("span");
+      var k = Math.min(idx + off, times.length - 1);
+      s.textContent = hh(new Date(times[k]));
+      lbl.appendChild(s);
+    });
+    applyOfficial();
+  }
+
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON +
+    "&hourly=apparent_temperature&forecast_days=3&timezone=Europe%2FParis";
+
+  fetch(url).then(function (r) { return r.json(); }).then(render).catch(function () {    // Mode démo (prévisualisation hors ligne) : données fictives mais réalistes
+    var now = new Date(); var times = [], temps = [];
+    for (var i = -6; i < 66; i++) {
+      var t = new Date(now.getTime() + i * 3600000); t.setMinutes(0, 0, 0);
+      times.push(t.toISOString());
+      var h = t.getHours();
+      var base = 7 + 2.5 * Math.sin(((h - 14) / 24) * 2 * Math.PI) + (Math.floor((now.getHours() + i) / 24) % 3) * 0.8;
+      temps.push(Math.round((base - (i > 18 && i < 42 ? 4.2 : 0)) * 10) / 10);
+    }
+    render({ hourly: { time: times, apparent_temperature: temps } });
+    document.getElementById("state").insertAdjacentHTML("beforeend", ' <span class="badge">mode démo (données fictives)</span>');
+  });
+
+  // ── Annonces officielles (status.json généré par GitHub Actions) ──
+  // Une annonce officielle en cours prime toujours sur l'estimation météo.
+  var official = null;
+  function applyOfficial() {
+    if (!official) return;
+    var now = new Date();
+    var active = (official.officialClosures || []).find(function (c) {
+      return new Date(c.start) <= now && now < new Date(c.end);
+    });
+    if (active) {
+      document.getElementById("dot").className = "dot red";
+      document.getElementById("state").textContent = "Fermé";
+      document.getElementById("stateSub").textContent = "annonce officielle";
+      document.getElementById("stateNote").textContent = "Fermeture annoncée par " + active.source + " : l'ouvrage est fermé à toute circulation jusqu'au " + fmt(new Date(active.end)) + ".";
+    } else if (official.status === "closed") {
+      document.getElementById("dot").className = "dot red";
+      document.getElementById("state").textContent = "Fermé";
+      document.getElementById("stateSub").textContent = "annonce officielle";
+    }
+    var list = (official.officialClosures || []).filter(function (c) { return new Date(c.end) > now; });
+    var card = document.getElementById("officialCard"), ul = document.getElementById("officialList");
+    if (list.length) {
+      card.style.display = "";
+      ul.innerHTML = "";
+      list.forEach(function (c) {
+        var li = document.createElement("li");
+        li.innerHTML = "Fermeture annoncée : " + fmt(new Date(c.start)) + " → " + fmt(new Date(c.end)) +
+          "<small>Source : <a href=\"" + c.url + "\" rel=\"noopener\" target=\"_blank\">" + c.source + "</a></small>";
+        ul.appendChild(li);
+      });
+      document.getElementById("officialUpdated").textContent = "Dernière vérification des annonces : " + fmt(new Date(official.updatedAt)) + ".";
+    }
+  }
+
+  fetch("status.json?t=" + Date.now())
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (s) { official = s; applyOfficial(); })
+    .catch(function () { /* pas de status.json (GitHub Pages pas encore configuré) : mode météo seul */ });
+
+  // ── PWA : installation sur mobile + service worker de cache ──
+  var deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById("installBanner").style.display = "block";
+  });
+  document.getElementById("btnInstall").addEventListener("click", function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
+    document.getElementById("installBanner").style.display = "none";
+  });
+  document.getElementById("btnClose").addEventListener("click", function () {
+    document.getElementById("installBanner").style.display = "none";
+  });
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* sw.js absent : pas de cache hors ligne */ });
+  }
+
+  // ── Bouton de partage ──
+  document.getElementById("btnShare").addEventListener("click", function () {
+    var text = "Pont du Rouergue (La Réole) : " + document.getElementById("state").textContent.trim() +
+      " — " + document.getElementById("temp").firstChild.nodeValue + "\n" + location.href;
+    if (navigator.share) {
+      navigator.share({ title: "Pont du Rouergue", text: text, url: location.href }).catch(function () {});
+    } else {
+      navigator.clipboard.writeText(text).then(function () {
+        var b = document.getElementById("btnShare");
+        b.textContent = "✅ Copié !";
+        setTimeout(function () { b.textContent = "📤 Partager l'état"; }, 2000);
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Pont du Rouergue — La Réole",
+  "short_name": "Pont Rouergue",
+  "description": "État du pont du Rouergue (piétons/vélos) et prévisions de fermeture selon la température.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
