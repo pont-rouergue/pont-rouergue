@@ -14,7 +14,8 @@ jobs:
         with: { node-version: 22 }
       - run: node scripts/update-status.mjs
       - run: |
-          if git diff --quiet status.json; then echo "Pas de changement"; else
+          git add status.json
+          if git diff --cached --quiet; then echo "Pas de changement"; else
             git config user.name "bot" && git config user.email "bot@users.noreply.github.com"
-            git add status.json && git commit -m "etat: $(date -u +%FT%TZ)" && git push
+            git commit -m "etat: $(date -u +%FT%TZ)" && git push
           fi
