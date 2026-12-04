@@ -1,27 +1,22 @@
 {
-  "updatedAt": "2026-12-04T11:58:10.040Z",
+  "updatedAt": "2026-12-04T13:20:16.740Z",
   "bridge": "Pont du Rouergue, La Réole (Gironde)",
-  "status": "likely_closed",
+  "status": "open",
   "statusSource": "règle météo (≤ 5 °C)",
   "rule": "Fermeture possible si température annoncée ≤ 5 °C (consigne Département de la Gironde). Voitures : fermé depuis le 13/08/2021.",
   "current": {
-    "apparentTemperatureC": 3.7
+    "apparentTemperatureC": 9.3
   },
   "predictedClosures": [
     {
-      "start": "2026-12-04T11:00:00.000Z",
-      "end": "2026-12-04T12:00:00.000Z",
-      "min": 3.7
+      "start": "2026-12-04T20:00:00.000Z",
+      "end": "2026-12-05T03:00:00.000Z",
+      "min": 3.6
     },
     {
-      "start": "2026-12-04T21:00:00.000Z",
-      "end": "2026-12-05T11:00:00.000Z",
-      "min": 2.6
-    },
-    {
-      "start": "2026-12-05T18:00:00.000Z",
-      "end": "2026-12-06T11:00:00.000Z",
-      "min": 2.8
+      "start": "2026-12-05T17:00:00.000Z",
+      "end": "2026-12-06T13:00:00.000Z",
+      "min": 2.2
     }
   ],
   "officialClosures": [],
